@@ -3,6 +3,7 @@ import {Button} from '@/shared/components/Button';
 import {safeInternalPath} from '@/shared/lib/safeInternalPath';
 import {managedProductSchema,type ManagedProduct} from '../../../../shared/catalogManagement';
 import {preparePublication,publicationSummary} from '../services/publication';
+import {designReadiness} from '../services/designReadiness';
 import {publicationFailure} from '../services/publicationFailure';
 import {catalogService} from '../services/catalogService';
 
@@ -44,5 +45,7 @@ export function PublicationActions({value,onSave,disabled=false}:{value:ManagedP
    if(submitted){setNeedsCheck(true);const expired=cause&&typeof cause==='object'&&'status' in cause&&cause.status===401;if(!expired)try{await checkStored();}catch{/* Unconfirmed result remains blocked. No automatic publication retry. */}}
   }finally{inFlight.current=false;setBusy(false);}
  }
- return <section className="publication-actions" aria-label="Guardar y publicar"><p>Guardar cambios conserva el estado actual. Publicar es una acción distinta: guarda los diseños completos y deja los incompletos pendientes, en una sola operación.</p><Button type="button" loading={busy} disabled={disabled||needsCheck} onClick={()=>void publish()}>Guardar y publicar diseños listos</Button>{needsCheck&&<Button type="button" variant="secondary" disabled={disabled||busy} onClick={()=>void verify()}>Comprobar estado guardado</Button>}{storedId&&<p>El producto tiene una versión guardada distinta. <a className="button-outline button-size-sm" href={safeInternalPath('/admin/catalogo/'+encodeURIComponent(storedId))}>Abrir ficha guardada</a>. Revisa esa versión antes de volver a guardar.</p>}{message&&<p role="status">{message}</p>}{error&&<p className="shop-error" role="alert">{error}</p>}</section>;
+ const ready=value.models.filter(model=>designReadiness(value,model).publication.length===0).length;
+ const pending=value.models.length-ready;
+ return <section className="publication-actions" aria-label="Guardar y publicar"><strong>{ready?ready===1?'1 diseño listo para publicar':ready+' diseños listos para publicar':'Todavía no hay diseños listos para publicar'}</strong><p>{ready?pending?pending+' pendientes permanecerán como borrador.':'Revisa y confirma para mostrar los diseños en el catálogo.':value.models.length?'Completa los requisitos indicados en cada diseño. Puedes guardar tu avance.':'Agrega un diseño con foto y al menos una opción de venta.'}</p><Button type="button" loading={busy} disabled={disabled||needsCheck||!ready} onClick={()=>void publish()}>Guardar y publicar diseños listos</Button>{needsCheck&&<Button type="button" variant="secondary" disabled={disabled||busy} onClick={()=>void verify()}>Comprobar estado guardado</Button>}{storedId&&<p>El producto tiene una versión guardada distinta. <a className="button-outline button-size-sm" href={safeInternalPath('/admin/catalogo/'+encodeURIComponent(storedId))}>Abrir ficha guardada</a>. Revisa esa versión antes de volver a guardar.</p>}{message&&<p role="status">{message}</p>}{error&&<p className="shop-error" role="alert">{error}</p>}</section>;
 }

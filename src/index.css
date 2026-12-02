@@ -499,3 +499,31 @@ button.shop-link:disabled { opacity: .5; cursor: not-allowed; }
 .catalog-workspace .admin-product-actions{flex-direction:row;align-items:stretch}.product-parent-list .admin-product-actions>button,.product-parent-list .admin-product-actions>a{flex:1 1 9rem;min-height:44px}.admin-product-actions .admin-product-more{min-width:0}
 
 .inventory-operation-dialog>header>button{flex-shrink:0;white-space:nowrap}
+
+/* Product workflows: keep the current step and primary actions readable on phones. */
+.catalog-workspace .publication-actions { padding: 1rem; border: 1px solid #ddcec1; border-radius: .75rem; background: #fff9ee; }
+.catalog-workspace .publication-actions p { margin: .35rem 0 .75rem; }
+.product-wizard-footer button,
+.catalog-workspace .admin-product-actions button,
+.catalog-workspace .admin-product-actions a,
+.catalog-workspace .product-detail-actions button { min-height: 44px; }
+@media (max-width: 767px) {
+  .product-wizard-steps { margin-block: .75rem; grid-template-columns: minmax(0,1fr); }
+  .product-wizard-steps li:not([aria-current="step"]) { display: none; }
+  .product-wizard-footer { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: .75rem; }
+  .product-wizard-footer > button:nth-child(n+3) { grid-column: 1 / -1; }
+  .catalog-workspace .product-detail-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .catalog-workspace .product-detail-actions button { white-space: normal; }
+  .catalog-workspace .admin-product-actions { gap: .5rem; }
+  .catalog-model-toolbar { gap: .75rem; padding: .75rem; }
+  .catalog-model-toolbar label { flex-basis: 100%; }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .inventory-table.inventory-grouped { min-width: 0; table-layout: auto; }
+  .inventory-grouped th, .inventory-grouped td { padding-inline: .5rem; }
+  .inventory-grouped .inventory-count { flex-direction: column; align-items: stretch; }
+  .inventory-grouped .inventory-count input { width: 100%; }
+}
+
+.product-wizard label { min-width: 0; max-width: 100%; }
+.product-wizard input[type="file"] { display: block; width: 100%; max-width: 100%; }

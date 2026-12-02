@@ -46,7 +46,7 @@ test('retrying an association failure reuses a confirmed image without uploading
 test('editor explains draft publication separately from optional fields and saving',async()=>{
  const {CatalogEditor}=await vite.ssrLoadModule('/src/features/admin-catalog/components/CatalogEditor.tsx');const value=planImport([row]).products[0];value.status='draft';value.models[0].active=false;value.models[0].variants[0].color='';
  const html=renderToStaticMarkup(createElement(CatalogEditor,{value,onChange:()=>{},onSave:()=>{},onClose:()=>{},onUploadState:()=>{},busy:false,dirty:true,section:'variants',onSaveValue:async()=>value}));
- assert.match(html,/Sin especificar · opcional/);assert.match(html,/Guardar y publicar diseños listos/);assert.match(html,/Los borradores no aparecen/);assert.match(html,/Guardar cambios/);
+ assert.match(html,/Sin especificar · opcional/);assert.match(html,/Guardar y publicar diseños listos/);assert.match(html,/1 diseño listo para publicar/);assert.match(html,/Guardar cambios/);
  value.models[0].images=[];const missing=renderToStaticMarkup(createElement(CatalogEditor,{value,onChange:()=>{},onSave:()=>{},onClose:()=>{},onUploadState:()=>{},busy:false,dirty:true,section:'variants'}));assert.match(missing,/Requisitos de publicación pendientes/);assert.match(missing,/Fotografía principal/);
 });
 test('editor sections render separate controls instead of mixing data, variants and galleries',async()=>{
@@ -154,12 +154,15 @@ test('removing a new design drops it while existing designs and options are only
 test('wizard screens separate general information, options, photos and final confirmation',async()=>{
  const {ProductWizard}=await vite.ssrLoadModule('/src/features/admin-catalog/components/ProductWizard.tsx');const value=planImport([row]).products[0];const props={value,onChange:()=>{},onSave:async()=>{},onCancel:()=>{},onUploadState:()=>{},busy:false,dirty:true};
  const screens=[0,1,2,3].map(initialStep=>renderToStaticMarkup(createElement(ProductWizard,{...props,initialStep})));
- assert.match(screens[0],/Datos del producto/);assert.doesNotMatch(screens[0],/type="file"|Quitar variante/);assert.match(screens[1],/Un solo diseño/);assert.match(screens[1],/Importar varios diseños/);assert.match(screens[1],/<details><summary>Datos avanzados/);assert.doesNotMatch(screens[1],/Datos del producto/);assert.match(screens[2],/Fotografías de/);assert.match(screens[3],/Guardar borrador/);assert.match(screens[3],/Guardar y publicar diseños listos/);assert.doesNotMatch(screens[3],/type="file"/);
+ assert.match(screens[0],/Datos del producto/);assert.doesNotMatch(screens[0],/type="file"|Quitar variante/);assert.match(screens[1],/Agregar diseño/);assert.doesNotMatch(screens[1],/Un solo diseño/);assert.match(screens[1],/Importar varios diseños/);assert.match(screens[1],/<details><summary>Datos avanzados/);assert.doesNotMatch(screens[1],/Datos del producto/);assert.match(screens[2],/Fotografías de/);assert.match(screens[3],/Guardar borrador/);assert.match(screens[3],/Guardar y publicar diseños listos/);assert.doesNotMatch(screens[3],/type="file"/);
+ const existing=renderToStaticMarkup(createElement(ProductWizard,{...props,value:{...value,id:'existing'},initialStep:0}));
+ assert.match(existing,/Guardar cambios/);
+ assert.doesNotMatch(screens[0],/Guardar cambios/);
 });
 
 test('employee inventory keeps internal codes behind advanced options',async()=>{
- const {InventoryMatrix}=await vite.ssrLoadModule('/src/features/inventory/components/InventoryMatrix.tsx');const row={id:'a',productName:'Producto',name:'Diseño',sku:'PRIVATE-CODE',size:'one',quantity:2,version:1,active:true};
- const html=renderToStaticMarkup(createElement(InventoryMatrix,{rows:[row],busy:false,save:async()=>true,showCodes:false}));assert.doesNotMatch(html,/<code>|data-label="SKU"/);assert.match(html,/Existencias por opción/);assert.match(html,/Nueva cantidad/);
+ const {InventoryMatrix}=await vite.ssrLoadModule('/src/features/inventory/components/InventoryMatrix.tsx');const row={id:'a',productName:'Producto',name:'Diseño',sku:'PRIVATE-CODE',size:'one',quantity:2,version:1,active:true,archived:true,productStatus:'draft'};
+ const html=renderToStaticMarkup(createElement(InventoryMatrix,{rows:[row],busy:false,save:async()=>true,showCodes:false}));assert.doesNotMatch(html,/<code>|data-label="SKU"/);assert.match(html,/Existencias por opción/);assert.match(html,/Nueva cantidad/);assert.match(html,/Producto en borrador/);assert.doesNotMatch(html,/Producto archivado/);
 });
 
 test('inventory groups options by product and design without confusing identical names',async()=>{
