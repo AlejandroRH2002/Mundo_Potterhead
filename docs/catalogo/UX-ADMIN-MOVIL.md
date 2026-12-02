@@ -39,3 +39,12 @@ Los cambios se preparan en `codex/admin-mobile-ux`. La promoción a `main` requi
 - 47 pruebas de integración aprobadas, en dos suites (42 y 5).
 - En la instancia local a 390 px, el ancho del documento pasó de 410 a 375 px con el selector de archivo visible. El borde del selector quedó en 342 px.
 - Matriz de navegador aprobada, incluida la comprobación del borde del selector de archivo en los siete anchos.
+
+## Validación interactiva de la rama
+
+- En escritorio, se creó «Playera QA final» con el diseño Castillo, talla M. La revisión identificó la fotografía pendiente y permitió guardar el borrador. A 390 px se registró el conteo inicial de seis piezas, se consultó el historial y se archivó y restauró la ficha.
+- En el importador del producto se simuló y confirmó una fila CSV con un segundo diseño, talla L azul y cuatro piezas. Inventario mostró ambas tallas con saldos independientes.
+- En el escaparate, se buscó un producto, se eligió su presentación y se añadió al carrito en escritorio. En móvil se cambió la cantidad a dos, se verificaron $899.98 MXN y se retiró la línea. La API local confirmó el mismo total. WhatsApp se cubre con datos simulados en la suite de navegador.
+- Promociones, Usuarios y Perfil se recorrieron a 390 y 1440 px sin desbordamiento de página. Se repitió la matriz automatizada de siete anchos, además de 173 pruebas unitarias, 47 de integración, lint y TypeScript.
+- La prueba de navegador tiene una caché Vite exclusiva para que no invalide los módulos del desarrollo abierto. El seed crea un diseño y un SKU de talla única junto con cada nuevo producto de ejemplo. En la base de prueba ya existente se completaron las opciones de las fichas de ejemplo que carecían de ellas.
+- La carga real de fotografías queda pendiente de una prueba con almacenamiento S3/R2 de desarrollo habilitado. La simulación de navegador cubre las fotos, publicación y cotización sin terceros. La rama no modifica el esquema ni las migraciones.

@@ -17,7 +17,25 @@ try {
       imageUrl: draft.image, category: draft.category, subcategory: draft.subcategory, universe: draft.universe,
       originalPrice: draft.originalPrice, isOnSale: draft.isOnSale ?? false };
   });
-  await db.product.createMany({ data: rows, skipDuplicates: true });
+  for (const row of rows) {
+    const code = 'SEED-' + row.id;
+    await db.product.upsert({
+      where: { id: row.id },
+      update: {},
+      create: {
+        ...row,
+        models: {
+          create: {
+            sku: code,
+            name: 'General',
+            image: row.imageUrl,
+            images: row.imageUrl ? [row.imageUrl] : [],
+            skus: { create: { code, size: 'one' } },
+          },
+        },
+      },
+    });
+  }
   console.log('Development catalog seeded without overwriting existing products.');
 } catch { console.error('Catalog seed failed.'); process.exitCode = 1; }
 finally { await db.$disconnect(); }
