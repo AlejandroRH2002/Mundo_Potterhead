@@ -135,6 +135,10 @@ export function createApi({ auth, products, origin, secureCookies = false, sameS
         if(path==='/api/admin/catalog'&&method==='POST'){json(response,201,await catalogManagement.save(user.id,await body(request,256*1024)));return;}
         if(parts.length===5&&parts[4]==='destination'&&method==='GET'){json(response,200,await catalogManagement.destination(resourceId(parts[3])));return;}
         if(parts.length===4&&method==='GET'){json(response,200,await catalogManagement.get(resourceId(parts[3])));return;}
+        if(parts.length===4&&method==='DELETE'){
+          const {revision}=z.object({revision:z.number().int().min(0).max(2147483647)}).strict().parse(await body(request));
+          await catalogManagement.deleteArchived(user.id,resourceId(parts[3]),revision);json(response,204);return;
+        }
         if(parts.length===5&&parts[4]==='duplicate'&&method==='POST'){json(response,201,await catalogManagement.duplicate(user.id,resourceId(parts[3])));return;}
         throw new HttpError(405,'Operación de catálogo no permitida.');
       }

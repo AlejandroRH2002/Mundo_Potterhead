@@ -115,6 +115,33 @@ export function createCatalogManagement(db:PrismaClient,secret:string){
   async destination(id:string){const seen=new Set<string>();for(let hop=0;hop<10;hop++){if(seen.has(id))throw new InventoryError(409,'Relación de familia inválida.');seen.add(id);const product=await db.product.findUnique({where:{id},select:{id:true,groupedIntoId:true}});if(!product)throw new InventoryError(404,'Producto no encontrado.');if(!product.groupedIntoId)return {id:product.id};id=product.groupedIntoId;}throw new InventoryError(409,'Revisa la relación de familia antes de editar.');},
   get:(id:string)=>load(db,id),
   async save(actorId:string,value:unknown){const input=managedProductSchema.parse(value);if(input.id&&input.revision===undefined)throw new InventoryError(400,'La edición requiere la revisión actual del producto.');return db.$transaction(async tx=>{await lock(tx,actorId);if(!input.id&&await tx.product.findUnique({where:{code:input.code}}))throw new InventoryError(409,'El código ya existe; abre el producto para editarlo.');const result=await save(tx,input);return load(tx,result.id);},{timeout:15000});},
+  async deleteArchived(actorId:string,id:string,revision:number){
+   try{
+    await db.$transaction(async tx=>{
+     await lock(tx,actorId);
+     await tx.$queryRaw`SELECT "id" FROM "Product" WHERE "id"=${id} FOR UPDATE`;
+     const product=await tx.product.findUnique({where:{id},select:{
+      status:true,revision:true,stock:true,groupedIntoId:true,
+      _count:{select:{orderItems:true,groupedSources:true,groupingOperations:true}},
+     }});
+     if(!product)throw new InventoryError(404,'Producto no encontrado.');
+     if(product.revision!==revision)throw new InventoryError(409,'El producto cambió. Recarga antes de eliminar.');
+     if(product.status!=='archived')throw new InventoryError(409,'Archiva el producto antes de eliminarlo definitivamente.');
+     const retained=product.groupedIntoId||Object.values(product._count).some(Boolean)||product.stock!==0||
+      await tx.productModel.count({where:{productId:id,OR:[
+       {quantity:{not:0}},{movements:{some:{}}},{skus:{some:{OR:[{quantity:{not:0}},{movements:{some:{}}}]}}},
+      ]}});
+     if(retained)throw new InventoryError(409,'Este producto tiene pedidos, existencias, movimientos o vínculos que deben conservarse. Déjalo archivado.');
+     await tx.productSku.deleteMany({where:{model:{productId:id}}});
+     await tx.productModel.deleteMany({where:{productId:id}});
+     await tx.product.delete({where:{id}});
+    },{timeout:15000});
+   }catch(error){
+    if(error instanceof Prisma.PrismaClientKnownRequestError&&['P2003','P2034'].includes(error.code))
+     throw new InventoryError(409,'El producto sigue referenciado o cambió durante la operación. Recarga y revisa la ficha archivada.');
+    throw error;
+   }
+  },
   async duplicate(actorId:string,id:string){return db.$transaction(async tx=>{await lock(tx,actorId);const source=await load(tx,id);delete source.id;delete source.revision;source.code='COPY-'+randomUUID();source.status='draft';source.product.name+=' (copia)';for(const model of source.models){delete model.id;model.code='MP-'+randomUUID();for(const variant of model.variants){delete variant.id;variant.code='MP-'+randomUUID();}}const result=await save(tx,source);return load(tx,result.id);},{timeout:15000});},
   async bulk(actorId:string,value:unknown){const input=bulkChangeSchema.parse(value);return db.$transaction(async tx=>{await lock(tx,actorId);for(const item of [...input.items].sort((a,b)=>a.id.localeCompare(b.id))){const current=await load(tx,item.id);current.revision=item.revision;if(input.status)current.status=input.status;if(input.category){current.product.category=input.category;current.product.subcategory=null;}const parsed=managedProductSchema.safeParse(current);if(!parsed.success)throw new InventoryError(400,'Una categoría no admite las variantes existentes.');await save(tx,parsed.data);}return {updated:input.items.length};},{timeout:15000});},
   async preview(value:unknown){const request=importRequestSchema.parse(value);const plan=await inspect(db,request);const state=await snapshot(db,request);return {report:{...plan.designStats,valid:!plan.errors.length,rows:plan.rows,products:plan.products.length,errors:plan.errors} satisfies ImportReport,token:state+'.'+signature(request,state)};},

@@ -12,6 +12,7 @@ export const catalogService={
  destination:(id:string)=>requestJson<{id:string}>(base+'/'+encodeURIComponent(id)+'/destination'),
  get:(id:string)=>requestJson<ManagedProduct>(base+'/'+encodeURIComponent(id)),
  save:(value:ManagedProduct)=>{const images=[value.product.image,...(value.product.images??[]),...value.models.flatMap(model=>[...model.images,...model.variants.flatMap(sku=>sku.images)])].filter((v):v is string=>!!v);const thumbs=Object.fromEntries(images.flatMap(image=>{const thumb=thumbnailForImage(image)??value.product.imageThumbnails?.[image];return thumb&&!thumb.startsWith('data:')?[[image,thumb]]:[];}));return requestJson<ManagedProduct>(base,{method:'POST',body:JSON.stringify({...value,product:{...value.product,imageThumbnails:thumbs}}),signal:AbortSignal.timeout(30000)});},
+ deleteArchived:(id:string,revision:number)=>requestJson<void>(base+'/'+encodeURIComponent(id),{method:'DELETE',body:JSON.stringify({revision})}),
  duplicate:(id:string)=>requestJson<ManagedProduct>(base+'/'+encodeURIComponent(id)+'/duplicate',{method:'POST'}),
  bulk:(items:{id:string;revision:number}[],changes:{status?:ManagedProduct['status'];category?:string})=>requestJson(base+'/bulk',{method:'PATCH',body:JSON.stringify({items,...changes})}),
  preview:(request:ImportInput)=>requestJson<{report:ImportReport;token:string}>(base+'/preview',{method:'POST',body:JSON.stringify(request),signal:AbortSignal.timeout(45000)}),

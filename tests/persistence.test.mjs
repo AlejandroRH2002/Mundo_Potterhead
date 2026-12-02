@@ -244,9 +244,26 @@ test('catalog management: admin authorization, draft visibility, galleries, colo
  await assert.rejects(()=>catalogManagement.save(owner.id,{...managed,revision:oldRevision}),/cambió/);
  assert.equal((await db.orderItem.findFirst({where:{orderId:order.id}})).productId,product.id);
  const copy=await catalogManagement.duplicate(owner.id,product.id);assert.equal(copy.status,'draft');assert.notEqual(copy.models[0].variants[0].id,first.id);assert.equal((await db.productSku.findUnique({where:{id:copy.models[0].variants[0].id}})).quantity,null);
- const batch=[await catalogManagement.get(product.id),copy].sort((a,b)=>a.id.localeCompare(b.id));await assert.rejects(()=>catalogManagement.bulk(owner.id,{items:batch.map((item,i)=>({id:item.id,revision:item.revision+(i===1?1:0)})),status:'archived'}),/cambió/);assert.equal((await catalogManagement.get(batch[0].id)).status,batch[0].status);
+ await assert.rejects(()=>catalogManagement.deleteArchived(owner.id,copy.id,copy.revision),/Archiva el producto/);
+ await catalogManagement.bulk(owner.id,{items:[{id:copy.id,revision:copy.revision}],status:'archived'});
+ const archivedCopy=await catalogManagement.get(copy.id);
+ await assert.rejects(()=>catalogManagement.deleteArchived(customerSession.user.id,copy.id,archivedCopy.revision),/administrador activo/);
+ await assert.rejects(()=>catalogManagement.deleteArchived(owner.id,copy.id,copy.revision),/cambió/);
+ const deletePath='/api/admin/catalog/'+copy.id;
+ const deletePayload={revision:archivedCopy.revision};
+ assert.equal((await send(deletePath,{method:'DELETE',payload:deletePayload,cookie:'__Host-mp_session='+customerSession.token})).status,403);
+ assert.equal((await send(deletePath,{method:'DELETE',payload:deletePayload,cookie:ownerCookie,from:'https://outside.test.invalid'})).status,403);
+ assert.equal((await send(deletePath,{method:'DELETE',payload:deletePayload,cookie:ownerCookie})).status,204);
+ assert.equal((await send(deletePath,{method:'DELETE',payload:deletePayload,cookie:ownerCookie})).status,404);
+ assert.equal(await db.product.count({where:{id:copy.id}}),0);
+ assert.equal(await db.productSku.count({where:{id:copy.models[0].variants[0].id}}),0);
+ const nextCopy=await catalogManagement.duplicate(owner.id,product.id);
+ const batch=[await catalogManagement.get(product.id),nextCopy].sort((a,b)=>a.id.localeCompare(b.id));await assert.rejects(()=>catalogManagement.bulk(owner.id,{items:batch.map((item,i)=>({id:item.id,revision:item.revision+(i===1?1:0)})),status:'archived'}),/cambió/);assert.equal((await catalogManagement.get(batch[0].id)).status,batch[0].status);
  const history=await catalogManagement.history(1);assert.ok(history.some(item=>item.id===input.key));
  const before=await catalogManagement.get(product.id);await catalogManagement.bulk(owner.id,{items:[{id:product.id,revision:before.revision}],status:'archived'});assert.equal(await products.get(product.id),null);assert.equal(await db.order.count({where:{id:order.id}}),1);
+ const protectedProduct=await catalogManagement.get(product.id);
+ await assert.rejects(()=>catalogManagement.deleteArchived(owner.id,product.id,protectedProduct.revision),/deben conservarse/);
+ assert.equal(await db.order.count({where:{id:order.id}}),1);
 });
 
 test('catalog import: preview is read-only, same-file retries are idempotent and stock changes are ledgered atomically',async()=>{

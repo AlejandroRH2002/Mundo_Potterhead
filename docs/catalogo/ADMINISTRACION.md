@@ -95,3 +95,9 @@ Pruebas automatizadas: CSV/XLSX de ida y vuelta, formatos inválidos, ZIP/entida
 Revisar a mano a 320, 390, 768 y 1440 px: /admin/catalogo, formulario con dos modelos y tallas/colores, galería múltiple y orden, importación CSV/XLSX + ZIP real de R2, errores por fila, inventario por color, detalle público, carrito y mensaje WhatsApp. No se realizó inspección visual en navegador ni una carga real a R2 durante esta tarea.
 
 Para importar diseños sin repetir los datos del padre y cargar fotografías progresivamente, consulta [Diseños heredados](DISENOS-HEREDADOS.md). El límite actual es de ocho imágenes por galería y doscientos modelos por padre.
+
+## Baja definitiva de un producto
+
+En Productos, abre **Más acciones → Archivar** para quitar la ficha del escaparate. Desde esa misma tarjeta, elige **Eliminar definitivamente** y confirma el nombre del producto. Esta operación elimina la ficha, sus diseños y sus tallas del catálogo.
+
+La eliminación exige una ficha archivada y una revisión vigente. Si existen pedidos, movimientos, existencias positivas o vínculos de agrupación, el sistema conserva la ficha archivada e indica el motivo general. Los archivos de R2 se conservan porque pueden estar compartidos con otras fichas. La operación usa el esquema existente y no requiere migraciones.

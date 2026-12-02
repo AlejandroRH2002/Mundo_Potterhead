@@ -31,6 +31,14 @@ export function useCatalogManagement(){
  return {items,total,page,setPage,q,setQ,category,setCategory,subcategory,setSubcategory,draft,savedValue,setDraft,begin,close,dirty,selected,setSelected,busy,loading,error,message,run,refresh:()=>run(refresh),
   open:(id:string)=>run(async()=>{const target=await catalogService.destination(id);const value=await catalogService.get(target.id);begin(value);return value;}),
   save:(override?:ManagedProduct,throwErrors=false)=>run(async()=>{const value=override??draft;if(value){const parsed=managedProductSchema.safeParse(value);if(!parsed.success)throw new Error('Revisa '+parsed.error.issues.map(issue=>fieldLabel(issue.path)+': '+issue.message).slice(0,3).join(' · '));const removed=value.removedVariantIds??[];const saved=await catalogService.save(parsed.data);begin(saved);const remaining=new Set(saved.models.flatMap(model=>model.variants.map(sku=>sku.id)));const deactivated=removed.filter(id=>remaining.has(id)).length;setMessage(removed.length?`Guardado: ${removed.length-deactivated} opciones eliminadas y ${deactivated} desactivadas para conservar sus referencias.`:publicationSummary(saved));try{await refresh();}catch{setMessage(publicationSummary(saved)+' El listado no pudo actualizarse; vuelve a cargarlo.');}return saved;}},throwErrors),
+  deleteArchived:(item:CatalogRow)=>run(async()=>{
+   await catalogService.deleteArchived(item.id,item.revision);
+   setItems(current=>current.filter(row=>row.id!==item.id));
+   setSelected(current=>current.filter(id=>id!==item.id));
+   setTotal(current=>Math.max(0,current-1));
+   setMessage('Producto eliminado definitivamente.');
+   try{await refresh();}catch{setMessage('Producto eliminado definitivamente. Recarga para actualizar el listado.');}
+  }),
   duplicate:(id:string)=>run(async()=>{const saved=await catalogService.duplicate(id);begin(saved);setMessage('Copia creada como borrador, sin existencias.');await refresh();return saved;}),
   state:(item:CatalogRow,status:ManagedProduct['status'])=>run(async()=>{await catalogService.bulk([{id:item.id,revision:item.revision}],{status});await refresh();setMessage(status==='archived'?'Producto archivado. Conservamos fotografías, existencias e historial.':'Producto restaurado como borrador. Revisa y publica cuando esté listo.');}),
   bulk:(changes:{status?:ManagedProduct['status'];category?:string})=>run(async()=>{await catalogService.bulk(items.filter(item=>selected.includes(item.id)).map(({id,revision})=>({id,revision})),changes);setSelected([]);await refresh();setMessage('Cambios aplicados a la selección.');}),
