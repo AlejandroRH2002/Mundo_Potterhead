@@ -124,7 +124,8 @@
 .figma-storefront .figma-catalog-heading .nav-search-shell { flex-basis: 20rem; max-width: 100%; }
 .figma-storefront .figma-catalog-heading .nav-search-toggle { display: none; }
 .figma-storefront .figma-catalog-heading .nav-search { display: flex; position: static; background: #f1ebe5; border-radius: 2rem; box-shadow: none; padding: 0; }
-@media (max-width: 767px) { .figma-storefront .figma-mobile-cart { display: inline-flex !important; order: 2; align-items: center; }.figma-storefront .figma-catalog-heading .nav-search-shell { flex-basis: 100%; } }
+@media (max-width: 1023px) { .figma-storefront .figma-mobile-cart { display: inline-flex !important; order: 2; align-items: center; } }
+@media (max-width: 767px) { .figma-storefront .figma-catalog-heading .nav-search-shell { flex-basis: 100%; } }
 
 /* Keep the original mark on screens outside this adaptation. */
 .nav-brand small { display: none; }
@@ -162,10 +163,10 @@
 .figma-storefront .login-panel .shop-button { width: 100%; margin-top: .75rem; }
 .figma-storefront .login-panel .shop-error { color: #851b28; background: #fff2f3; border-color: #e5bcc3; overflow-wrap: anywhere; margin-bottom: 1rem; }
 @media(min-width:1024px) {
- .figma-storefront .site-nav > div { display: grid; grid-template-columns: minmax(9rem,12rem) minmax(10rem,18rem) minmax(0,1fr); align-items: center; gap: clamp(.75rem,1.5vw,1.5rem); }
+ .figma-storefront .site-nav > div { display: grid; grid-template-columns: minmax(9rem,12rem) minmax(8rem,1fr) max-content; align-items: center; gap: clamp(.65rem,1.25vw,1.25rem); }
  .figma-storefront .site-nav .nav-brand { width: 100%; max-width: none; }
  .figma-storefront .site-nav .nav-search-shell { width: 100%; max-width: none; margin-left: 0; }
- .figma-storefront .site-nav .navigation-links { width: 100%; min-width: 0; justify-content: flex-start; gap: .65rem 1rem; }
+ .figma-storefront .site-nav .navigation-links { width: 100%; min-width: 0; justify-content: flex-end; gap: clamp(.55rem,1vw,1rem); flex-wrap: nowrap; white-space: nowrap; }
  .figma-storefront .site-nav .navigation-links > * { flex-shrink: 0; }
 }
 
@@ -240,3 +241,11 @@
 .figma-storefront .figma-contact-details p > .contact-email { white-space: normal; word-break: normal; overflow-wrap: normal; }
 .figma-storefront .contact-email > span { display: inline-block; white-space: nowrap; }
 @media (max-width: 420px) { .figma-storefront .figma-contact-details { padding: 1.25rem; } }
+
+@media (max-width: 1023px) {
+ .figma-storefront .site-nav .nav-desktop-cart { display: none; }
+ .figma-storefront .site-nav .nav-brand { flex: 1 1 0; min-width: 0; }
+ .figma-storefront .site-nav .nav-brand > span { min-width: 0; font-size: clamp(1rem, 4.1vw, 1.25rem); }
+ .figma-storefront .site-nav .nav-search-shell,
+ .figma-storefront .site-nav .figma-mobile-cart { flex: none; }
+}

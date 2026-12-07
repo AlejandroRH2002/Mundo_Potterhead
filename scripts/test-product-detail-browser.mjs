@@ -118,6 +118,18 @@ try{
   await evaluate('document.fonts.ready.then(()=>true)');
  };
  stage='administrative responsive views';responsiveMode=true;sessionEnabled=true;sessionActive=true;
+
+ for(const width of [320,390,768,1024,1440,1920]){
+  await navigate(0,width);
+  await wait("document.querySelector('.nav-admin-menu summary')",'Admin menu did not render');
+  const metrics=await evaluate("(()=>{const nav=document.querySelector('.site-nav');const menu=nav.querySelector('.nav-menu-toggle');return {height:nav.offsetHeight,overflow:document.documentElement.scrollWidth>innerWidth+1,toggle:getComputedStyle(menu).display!=='none',carts:[...nav.querySelectorAll('a[href=\"/cart\"]')].filter(link=>link.getClientRects().length>0).length};})()");
+  assert.equal(metrics.overflow,false,'Storefront navigation overflow at '+width);
+  assert.equal(metrics.toggle,width<1024,'Incorrect menu breakpoint at '+width);
+  assert.ok(metrics.height<=100,'Collapsed navigation too tall at '+width+': '+metrics.height);
+  assert.equal(metrics.carts,1,'Unexpected cart count at '+width);
+ }
+ console.log('Signed-in storefront navigation PASS: 320/390/768/1024/1440/1920 px.');
+ stage='administrative responsive views';
  const shots=resolve('.tools/admin-responsive-evidence');await mkdir(shots,{recursive:true});
  for(const width of [320,375,390,480,768,1024,1440]){await call('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});await call('Page.navigate',{url:origin+'/qa-editor?responsive'});await wait("document.querySelectorAll('.admin-product-card').length===2",'Product cards missing');await evaluate('document.fonts.ready.then(()=>true)');assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'Admin page overflow '+width);assert.ok(await evaluate("[...document.querySelectorAll('.admin-product-actions>button,.admin-product-actions>a')].every(button=>button.getBoundingClientRect().height>=44&&button.getBoundingClientRect().height<80)"),'Product actions not comfortably sized '+width);assert.equal(await evaluate("document.querySelectorAll('.admin-product-card:first-child button').length>=4"),true);if(width===390||width===1440){await evaluate("document.querySelector('.admin-product-card').scrollIntoView({block:'start',behavior:'instant'})");const image=await call('Page.captureScreenshot',{format:'png'});await writeFile(resolve(shots,'products-'+width+'.png'),Buffer.from(image.data,'base64'));}}
  for(const path of ['/admin/inventario','/admin/promociones','/admin/usuarios','/profile']){await evaluate("document.querySelector('.admin-section-navigation a[href="+JSON.stringify(path)+"]').click()");await wait("document.querySelector('.admin-section-navigation a[aria-current=page]')?.getAttribute('href')==="+JSON.stringify(path),'Admin active route missing');await pause(300);for(const width of [320,375,390,480,768,1024,1440]){await call('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'Section overflow '+path+' '+width);}}
