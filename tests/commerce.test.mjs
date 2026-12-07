@@ -49,12 +49,7 @@ test('cart quantities, price changes, deleted items and WhatsApp totals remain c
   cartService.clear();
   assert.equal(cartService.getSnapshot().length, 0);
 });
-test('marketing requires consent, deduplicates and derives the actual discount', () => {
-  assert.throws(() => marketingService.subscribe('bad', true));
-  assert.throws(() => marketingService.subscribe('cliente@example.com', false));
-  marketingService.subscribe(' Cliente@Example.com ', true);
-  assert.match(marketingService.subscribe('cliente@example.com', true), /ya está/);
-  assert.equal(JSON.parse(localStorage.getItem('mp.subscriptions.v1')).length, 1);
+test('marketing derives the actual discount from catalog prices', () => {
   assert.equal(marketingService.discount([{ ...draft, id: 'sale', price: 75, originalPrice: 100, isOnSale: true }]), 25);
 });
 test('corrupt storage recovers; failed writes do not report a false success', () => {

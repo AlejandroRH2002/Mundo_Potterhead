@@ -1,10 +1,14 @@
-// REVISAR CON ASESOR LEGAL
+import { Link } from 'react-router-dom';
+
 export function LegalContact() {
   const name = import.meta.env.VITE_LEGAL_NAME?.trim();
   const email = import.meta.env.VITE_LEGAL_EMAIL?.trim();
   const validEmail = email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  return <div className="shop-panel">
-    <p>Responsable: {name || 'Pendiente de configurar antes de publicar.'}</p>
-    <p>Contacto: {validEmail ? <a className="shop-link" href={'mailto:' + email}>{email}</a> : 'Pendiente de configurar antes de publicar.'}</p>
-  </div>;
+
+  return <section className="shop-panel" aria-labelledby="contacto-legal">
+    <h2 id="contacto-legal" className="text-xl font-bold">Atención y contacto</h2>
+    <p>{name || 'Mundo Potterhead'}</p>
+    {validEmail && <p><a className="shop-link" href={'mailto:' + email}>{email}</a></p>}
+    <Link className="shop-link" to="/contact">Ver canales de atención</Link>
+  </section>;
 }

@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { figmaAssets } from '@/features/marketing/data/figmaAssets';
 import { ResponsiveArtwork } from '@/features/marketing/components/ResponsiveArtwork';
 import { FigmaIcon } from '@/features/marketing/components/FigmaIcon';
-import { Subscription } from '@/features/marketing/components/Subscription';
 import { buttonClasses } from '@/shared/lib/buttonStyles';
 import { ProductSelection } from '../components/ProductSelection';
 import { useCatalog } from '../hooks/useCatalog';
@@ -24,7 +23,6 @@ export function StorefrontHome() {
    <ProductSelection items={catalog.items.slice(0,4)} loading={catalog.loading} error={catalog.error} title="Piezas para tu próxima historia" eyebrow="Descubre el catálogo"/>
    <section className="figma-story"><ResponsiveArtwork desktop={desktop.imgImagen4} mobile={mobile.imgImagen3}/><div><p className="eyebrow">Hecho para emocionar</p><h2>Cada cotización empieza una pequeña historia.</h2><p>Elige tus favoritos y conversa con nosotros para confirmar precios, disponibilidad y entrega.</p><Link className={buttonClasses()} to="/contact">Conoce cómo podemos ayudarte</Link></div></section>
    <ProductSelection items={catalog.items.slice(-4)} loading={catalog.loading} error={catalog.error} title="Nuevas piezas, nuevos portales" eyebrow="Recién llegados"/>
-   <Subscription/>
   </div>
  </>;
 }

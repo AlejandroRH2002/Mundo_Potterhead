@@ -127,8 +127,6 @@ h1, h2, h3 { text-wrap: balance; }
 
 .discount-strip { background: var(--brand-gold); color: var(--brand-ink); border: 1px solid #d7b778; }
 .discount-strip .button-outline { border-color: var(--brand-ink); color: var(--brand-ink); }
-.subscription-panel { border-top: 2px solid var(--brand-gold); padding: clamp(1.5rem,4vw,3rem); }
-.subscription-panel form { max-width: 34rem; }
 
 .availability-note { font-size: .72rem; color: var(--brand-ink-muted); margin-bottom: .7rem; }
 .product-card .product-description { min-height: 3.3rem; }
@@ -548,3 +546,9 @@ button.shop-link:disabled { opacity: .5; cursor: not-allowed; }
 .catalog-status-filter button { min-height: 44px; }
 .catalog-draft-note { margin-block: .75rem; padding: .8rem 1rem; border-left: 3px solid #a86e22; background: #fff4dc; }
 @media(max-width:767px) { .catalog-status-filter { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); } .storefront-admin-entry { font-size: .85rem; } }
+
+.legal-document { max-width: 52rem; display: grid; gap: 1rem; }
+.legal-document > h2 { margin-top: .75rem; }
+.legal-document > h1 { border-bottom: 1px solid var(--brand-gold); padding-bottom: 1rem; }
+.legal-document p { line-height: 1.7; overflow-wrap: anywhere; }
+.legal-document .shop-link { text-decoration: underline; text-underline-offset: .18em; }
