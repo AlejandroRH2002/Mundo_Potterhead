@@ -131,9 +131,9 @@ test('design planning inherits parent, generates stable SKU and rejects conflict
  assert.ok(planDesignImport(parent,[design,design]).errors.length);assert.ok(planDesignImport(parent,[{...design,size:'22'}]).errors.length);assert.ok(planDesignImport(parent,[{...design,price:'1'}]).errors.length);
  const saved=plan.products[0];assert.ok(planDesignImport(saved,[{...design,modelName:'Unexpected rename'}]).errors.length);assert.equal(planDesignImport(saved,[design]).designStats.existingSkus,1);
 });
-test('model photo administration shows own placeholders and paginated upload actions',async()=>{
+test('model photo administration shows a direct upload action and hides filters for short lists',async()=>{
  const {ModelPhotos}=await vite.ssrLoadModule('/src/features/admin-catalog/components/ModelPhotos.tsx');const value=planImport([row]).products[0];value.models[0].images=[];
- const html=renderToStaticMarkup(createElement(ModelPhotos,{value,onChange:()=>{},onBusy:()=>{},onSelect:()=>{}}));assert.match(html,/Pendiente de fotografía/);assert.match(html,/Sin imagen/);assert.match(html,/Agregar imagen/);assert.match(html,/product-placeholder.svg/);assert.doesNotMatch(html,/Publicar diseño al guardar/);
+ const html=renderToStaticMarkup(createElement(ModelPhotos,{value,selected:0,onChange:()=>{},onBusy:()=>{},onSelect:()=>{}}));assert.match(html,/Pendiente de fotografía/);assert.doesNotMatch(html,/Buscar o filtrar diseños/);assert.match(html,/Agregar imagen a /);assert.match(html,/product-placeholder.svg/);assert.doesNotMatch(html,/Publicar diseño al guardar/);
 });
 
 test('a base product can be edited before it has any designs or stock',async()=>{
@@ -171,7 +171,7 @@ test('inventory groups options by product and design without confusing identical
 test('persisted thumbnails render after reload and missing design photos keep their own placeholder',async()=>{
  const {GalleryEditor}=await vite.ssrLoadModule('/src/features/admin-catalog/components/GalleryEditor.tsx'),{ModelPhotos}=await vite.ssrLoadModule('/src/features/admin-catalog/components/ModelPhotos.tsx');const full='https://images.test.invalid/saved-full.webp',thumb='https://images.test.invalid/saved-thumb.webp';
  const gallery=renderToStaticMarkup(createElement(GalleryEditor,{images:[full],thumbnails:{[full]:thumb},label:'Fotos',onChange:()=>{}}));assert.ok(gallery.includes('src="'+thumb+'"'));assert.ok(!gallery.includes('src="'+full+'"'));
- const value=planImport([row]).products[0];value.product.imageThumbnails={[full]:thumb};value.models=[{...value.models[0],code:'A',images:[full]},{...value.models[0],code:'B',name:'Otro diseño',images:[]}];const html=renderToStaticMarkup(createElement(ModelPhotos,{value,onChange:()=>{},onSelect:()=>{},onBusy:()=>{}}));assert.equal(html.split('src="'+thumb+'"').length-1,1);assert.match(html,/product-placeholder.svg/);
+ const value=planImport([row]).products[0];value.product.imageThumbnails={[full]:thumb};value.models=[{...value.models[0],code:'A',images:[full]},{...value.models[0],code:'B',name:'Otro diseño',images:[]}];const html=renderToStaticMarkup(createElement(ModelPhotos,{value,selected:0,onChange:()=>{},onSelect:()=>{},onBusy:()=>{}}));assert.equal(html.split('src="'+thumb+'"').length-1,1);assert.match(html,/product-placeholder.svg/);
 });
 
 test('unsafe API/model/gallery sources never reach the rendered image URL',async()=>{
