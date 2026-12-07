@@ -86,18 +86,21 @@ function AnimatedRoutes() {
   </Suspense>;
 }
 
-function RouteFooter() {
+function useManagementLayout() {
   const { pathname } = useLocation();
   const { user } = useAuth();
-  const management = pathname === '/admin' || pathname.startsWith('/admin/') || pathname === '/products/new' || pathname === '/products/edit' || pathname.startsWith('/products/edit/');
-  if (management || (pathname === '/profile' && user?.role === 'admin')) return null;
-  return <Footer />;
+  const path = pathname.replace(/\/+$/, '');
+  return path === '/admin' || path.startsWith('/admin/') ||
+    path === '/products/new' || path === '/products/edit' || path.startsWith('/products/edit/') ||
+    (path === '/profile' && user?.role === 'admin');
+}
+
+function RouteFooter() {
+  return useManagementLayout() ? null : <Footer />;
 }
 
 function RouteHeader() {
-  const { pathname } = useLocation();
-  if (pathname.replace(/\/+$/, '') === '/admin/catalogo' || pathname.startsWith('/admin/catalogo/')) return null;
-  return <><Announcement /><Navbar /></>;
+  return useManagementLayout() ? null : <><Announcement /><Navbar /></>;
 }
 
 export default function App() {
