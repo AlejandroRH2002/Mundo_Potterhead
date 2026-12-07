@@ -1,4 +1,4 @@
-import {NavLink,Outlet} from 'react-router-dom';
+import {Link,NavLink,Outlet} from 'react-router-dom';
 import {useAuth} from '@/features/auth/services/authContext';
-export function AdminNavigation(){return <nav className="admin-section-navigation" aria-label="Secciones administrativas">{[['/admin/catalogo','Productos'],['/admin/inventario','Inventario'],['/admin/promociones','Promociones'],['/admin/usuarios','Usuarios'],['/profile','Mi perfil']].map(([to,label])=><NavLink key={to} to={to}>{label}</NavLink>)}</nav>;}
+export function AdminNavigation(){return <header className="admin-workspace-header"><div className="admin-workspace-title"><strong>Panel de administración</strong><Link className="admin-storefront-link" to="/">Ver tienda</Link></div><nav className="admin-section-navigation" aria-label="Secciones administrativas">{[['/admin/catalogo','Productos'],['/admin/inventario','Inventario'],['/admin/promociones','Promociones'],['/admin/usuarios','Usuarios'],['/profile','Mi perfil']].map(([to,label])=><NavLink key={to} to={to}>{label}</NavLink>)}</nav></header>;}
 export function AdminLayout(){const {user}=useAuth();return <div className={user?.role==='admin'?'admin-workspace-layout':undefined}>{user?.role==='admin'&&<AdminNavigation/>}<Outlet/></div>;}

@@ -29,8 +29,8 @@ export function DesignPicker({ product, models, selectedId, onSelect }: Props) {
   const move=(direction:number)=>{const node=strip.current;if(node)node.scrollBy({left:direction*node.clientWidth*.8,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
   return (
     <fieldset className="design-selector">
-      <legend>Elige tu diseño</legend>
-      <div className="design-strip-tools"><span>{models.length} diseños · Desliza para explorar</span><div><Button type="button" size="sm" variant="secondary" aria-label="Diseños anteriores" disabled={!edges.before} onClick={()=>move(-1)}>←</Button><Button type="button" size="sm" variant="secondary" aria-label="Más diseños" disabled={!edges.after} onClick={()=>move(1)}>→</Button></div></div>
+      <legend>{models.length===1?'Diseño disponible':'Elige tu diseño'}</legend>
+      {models.length>1&&<div className="design-strip-tools"><span>{models.length} diseños · Desliza para explorar</span><div><Button type="button" size="sm" variant="secondary" aria-label="Diseños anteriores" disabled={!edges.before} onClick={()=>move(-1)}>←</Button><Button type="button" size="sm" variant="secondary" aria-label="Más diseños" disabled={!edges.after} onClick={()=>move(1)}>→</Button></div></div>}
       <div className="design-picker" ref={strip} aria-label="Diseños disponibles" onKeyDown={event=>{
         if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
         const buttons=Array.from(strip.current?.querySelectorAll<HTMLButtonElement>('.design-choice:not(:disabled)')??[]);

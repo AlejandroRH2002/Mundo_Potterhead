@@ -103,8 +103,8 @@ export function createCatalogManagement(db:PrismaClient,secret:string){
  const grouping=createProductGrouping(db,secret);
  return {
   groupPreview:grouping.preview,groupApply:grouping.apply,
-  async list(query:{page:number;q?:string;category?:string;subcategory?:string;compatibleWith?:string;compatibleOnly?:boolean}){
-   const where:Prisma.ProductWhereInput={groupedIntoId:null,...(query.q?{OR:[{searchText:{contains:query.q,mode:'insensitive'}},{name:{contains:query.q,mode:'insensitive'}},{code:{contains:query.q,mode:'insensitive'}}]}:{}),...(query.category?{category:query.category}:{}),...(query.subcategory?{subcategory:query.subcategory}:{})};
+  async list(query:{page:number;q?:string;category?:string;subcategory?:string;status?:ManagedProduct['status'];compatibleWith?:string;compatibleOnly?:boolean}){
+   const where:Prisma.ProductWhereInput={groupedIntoId:null,...(query.status?{status:query.status}:{}),...(query.q?{OR:[{searchText:{contains:query.q,mode:'insensitive'}},{name:{contains:query.q,mode:'insensitive'}},{code:{contains:query.q,mode:'insensitive'}}]}:{}),...(query.category?{category:query.category}:{}),...(query.subcategory?{subcategory:query.subcategory}:{})};
    const target=query.compatibleWith?await db.product.findUnique({where:{id:query.compatibleWith}}):null;
    if(query.compatibleWith&&(!target||target.groupedIntoId))throw new InventoryError(404,'El producto de destino no está disponible.');
    if(target){where.id={not:target.id};if(query.compatibleOnly)where.AND=[{category:target.category,subcategory:target.subcategory,universe:target.universe,price:target.price,originalPrice:target.originalPrice,isOnSale:target.isOnSale,stock:0,groupedSources:{none:{}},models:{some:{},none:{quantity:{not:0}}}}];}
