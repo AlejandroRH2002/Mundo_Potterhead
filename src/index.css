@@ -552,3 +552,7 @@ button.shop-link:disabled { opacity: .5; cursor: not-allowed; }
 .legal-document > h1 { border-bottom: 1px solid var(--brand-gold); padding-bottom: 1rem; }
 .legal-document p { line-height: 1.7; overflow-wrap: anywhere; }
 .legal-document .shop-link { text-decoration: underline; text-underline-offset: .18em; }
+
+.legal-document .legal-contact { background: #fffaf1; border-color: #d7c9af; color: #32151a; margin-block: .5rem; }
+.legal-document .legal-contact a { color: #681621; }
+.legal-document .legal-contact a:focus-visible { outline: 2px solid #681621; outline-offset: 3px; }

@@ -5,7 +5,7 @@ export function LegalContact() {
   const email = import.meta.env.VITE_LEGAL_EMAIL?.trim();
   const validEmail = email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-  return <section className="shop-panel" aria-labelledby="contacto-legal">
+  return <section className="shop-panel legal-contact" aria-labelledby="contacto-legal">
     <h2 id="contacto-legal" className="text-xl font-bold">Atención y contacto</h2>
     <p>{name || 'Mundo Potterhead'}</p>
     {validEmail && <p><a className="shop-link" href={'mailto:' + email}>{email}</a></p>}
