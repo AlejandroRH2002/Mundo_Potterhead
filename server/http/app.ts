@@ -9,7 +9,9 @@ import type { InventoryRepository } from '../repositories/inventory.ts';
 import { catalogImage } from '../../shared/productImage.ts';
 import { createUserSchema, changeUserSchema, userPageSchema } from '../../shared/userSchema.ts';
 import { UserManagementError, type UserRepository } from '../repositories/users.ts';
-import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
 import { imageMime, MediaValidationError, type MediaStorage } from '../media.ts';
 import { uploadInputSchema, completeUploadSchema } from '../../shared/mediaSchema.ts';
 import { Prisma } from '@prisma/client';
@@ -25,8 +27,7 @@ import { parseCatalogQuery, filterCatalog } from '../../shared/catalogQuery.ts';
 
 class HttpError extends Error { status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
 function resourceId(value: string): string { try { const id=decodeURIComponent(value);if(!id || id.length>100)throw new Error();return id;}catch{throw new HttpError(400,'Identificador inválido.');} }
-async function body(request: IncomingMessage, limit = 16 * 1024): Promise<Record<string, unknown>> {
-  if (!request.headers['content-type']?.startsWith('application/json')) throw new HttpError(415, 'Se requiere JSON.');
+async function readBytes(request: IncomingMessage, limit: number): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request) {
@@ -35,8 +36,13 @@ async function body(request: IncomingMessage, limit = 16 * 1024): Promise<Record
     if (size > limit) throw new HttpError(413, 'La solicitud es demasiado grande.');
     chunks.push(buffer);
   }
+  return Buffer.concat(chunks);
+}
+async function body(request: IncomingMessage, limit = 16 * 1024): Promise<Record<string, unknown>> {
+  if (!request.headers['content-type']?.startsWith('application/json')) throw new HttpError(415, 'Se requiere JSON.');
+  const bytes = await readBytes(request, limit);
   try {
-    const value: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const value: unknown = JSON.parse(bytes.toString('utf8'));
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error();
     return value as Record<string, unknown>;
   } catch { throw new HttpError(400, 'JSON inválido.'); }
@@ -46,9 +52,9 @@ function json(response: ServerResponse, status: number, value?: unknown) {
   response.end(value === undefined ? undefined : JSON.stringify(value));
 }
 export function createApi({ auth, products, origin, secureCookies = false, sameSite = 'Strict', trustProxy = false,
-  registrationEnabled = false, allowInlineImages = process.env.NODE_ENV !== 'production', limiter = createLoginLimiter(), ready = async () => {}, logger = audit, media, users, inventory, adminProducts, catalogManagement,promotions,
+  registrationEnabled = false, allowInlineImages = process.env.NODE_ENV !== 'production', limiter = createLoginLimiter(), ready = async () => {}, logger = audit, media, localMediaDir, users, inventory, adminProducts, catalogManagement,promotions,
 }: { auth: Auth; products: ProductRepository; origin: string; secureCookies?: boolean;
-  promotions?:PromotionsRepository; allowInlineImages?: boolean; catalogManagement?:CatalogManagement; inventory?: InventoryRepository; adminProducts?: ProductRepository; users?: UserRepository; media?: MediaStorage; sameSite?: 'Strict' | 'Lax' | 'None'; trustProxy?: boolean; registrationEnabled?: boolean;
+  promotions?:PromotionsRepository; allowInlineImages?: boolean; catalogManagement?:CatalogManagement; inventory?: InventoryRepository; adminProducts?: ProductRepository; users?: UserRepository; media?: MediaStorage; localMediaDir?: string; sameSite?: 'Strict' | 'Lax' | 'None'; trustProxy?: boolean; registrationEnabled?: boolean;
   limiter?: (key: string) => boolean | Promise<boolean>; ready?: () => Promise<void>; logger?: (entry: AuditEntry) => void;
 }) {
   if (sameSite === 'None' && !secureCookies) throw new Error('SameSite=None requires Secure.');
@@ -205,10 +211,33 @@ export function createApi({ auth, products, origin, secureCookies = false, sameS
         }
         throw new HttpError(405, 'Operación no permitida.');
       }
+      const localImage = /^\/api\/media\/local\/([a-f0-9]{64}\.(?:png|jpg|webp))$/.exec(path);
+      if (localMediaDir && localImage && method === 'GET') {
+        const bytes = await readFile(join(localMediaDir, localImage[1])).catch(error => {
+          if (error.code === 'ENOENT') throw new HttpError(404, 'Fotografía no encontrada.');
+          throw error;
+        });
+        response.writeHead(200, {'Content-Type': imageMime(bytes)});
+        response.end(bytes);
+        return;
+      }
+      if (localMediaDir && path === '/api/media/local' && method === 'POST') {
+        if (!user) throw new HttpError(401, 'Inicia sesión para continuar.');
+        if (user.role !== 'admin') throw new HttpError(403, 'Se requiere administrador.');
+        const bytes = await readBytes(request, 10 * 1024 * 1024);
+        const type = imageMime(bytes);
+        if (type !== request.headers['content-type']) throw new HttpError(415, 'El tipo no coincide con la fotografía.');
+        const extension = {'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[type];
+        const name = createHash('sha256').update(bytes).digest('hex') + '.' + extension;
+        await mkdir(localMediaDir,{recursive:true});
+        await writeFile(join(localMediaDir,name),bytes,{flag:'wx'}).catch(error => {if(error.code!=='EEXIST')throw error;});
+        json(response,201,{publicUrl:'/api/media/local/'+name});
+        return;
+      }
       if (path === '/api/media/config' || path === '/api/media/upload' || path === '/api/media/complete') {
         if (!user) throw new HttpError(401, 'Inicia sesion para continuar.');
         if (user.role !== 'admin') throw new HttpError(403, 'Se requiere administrador.');
-        if (path.endsWith('/config') && method === 'GET') { json(response, 200, { enabled: !!media, maxBytes: media?.maxBytes ?? 2 * 1024 * 1024 }); return; }
+        if (path.endsWith('/config') && method === 'GET') { json(response, 200, { enabled: !!(media || localMediaDir), maxBytes: media?.maxBytes ?? 10 * 1024 * 1024, ...(localMediaDir?{local:true}:{}) }); return; }
         if (path.endsWith('/complete') && method === 'POST') {
           if (!media) throw new HttpError(503, 'Carga de objetos no configurada.');
           const input = completeUploadSchema.safeParse(await body(request));

@@ -57,3 +57,27 @@ test('storage and public-read failures never return a valid full-image reference
 test('deduplicated images also verify public visibility before success',async()=>photoBrowser({dedupe:true},async(media,state)=>{
  const url=await media.uploadProductImage(new File(['valid'],'photo.png',{type:'image/png'}));assert.equal(url,'https://images.test.invalid/dedupe-2.webp');assert.equal(state.images.length,2);assert.equal(state.calls.some(c=>c.method==='PUT'),false);
 }));
+
+test('mobile decoder and JPEG encoder fallbacks accept a HEIC file with no MIME type',async()=>{
+ const {compressImage}=await import('../src/features/admin-products/services/compressImage.ts');
+ const original={Image:globalThis.Image,document:globalThis.document,createImageBitmap:globalThis.createImageBitmap};
+ const encodings=[];
+ globalThis.createImageBitmap=async()=>{throw Error('ImageBitmap does not support HEIC');};
+ globalThis.Image=class{
+  naturalWidth=1600;
+  naturalHeight=1200;
+  async decode(){}
+ };
+ globalThis.document={createElement:()=>({
+  getContext:()=>({drawImage(){}}),
+  toBlob:(done,type)=>{
+   encodings.push(type);
+   done(new Blob(['image'],{type:type==='image/webp'?'image/png':type}));
+  },
+ })};
+ try{
+  const result=await compressImage(new File(['mobile capture'],'IMG_001.HEIC'));
+  assert.equal(result.type,'image/jpeg');
+  assert.deepEqual(encodings,['image/webp','image/jpeg']);
+ }finally{Object.assign(globalThis,original);}
+});

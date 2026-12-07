@@ -101,3 +101,9 @@ Para importar diseños sin repetir los datos del padre y cargar fotografías pro
 En Productos, abre **Más acciones → Archivar** para quitar la ficha del escaparate. Desde esa misma tarjeta, elige **Eliminar definitivamente** y confirma el nombre del producto. Esta operación elimina la ficha, sus diseños y sus tallas del catálogo.
 
 La eliminación exige una ficha archivada y una revisión vigente. Si existen pedidos, movimientos, existencias positivas o vínculos de agrupación, el sistema conserva la ficha archivada e indica el motivo general. Los archivos de R2 se conservan porque pueden estar compartidos con otras fichas. La operación usa el esquema existente y no requiere migraciones.
+
+## Fotografías desde el celular
+
+En **Ver diseños → Fotografías**, elige el archivo en la tarjeta del diseño. Espera **Fotografías listas** y pulsa **Guardar cambios**. Si estás creando un producto, puedes usar **Guardar borrador** desde Diseños o Fotografías y retomar la ficha después. El navegador intenta abrir HEIC cuando es compatible. Si no puede, exporta la foto como JPEG. La aplicación genera JPEG cuando el navegador no ofrece WebP.
+
+Con `MEDIA_STORAGE=inline`, el entorno local con API, origen y PostgreSQL en loopback escribe las fotos de prueba en `.tools/local-media`. Las referencias se comprueban recargando la ficha local. Producción conserva su almacenamiento S3/R2 y el esquema de base de datos existente. Las fotos de prueba locales no deben reutilizarse en producción.

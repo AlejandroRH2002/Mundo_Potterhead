@@ -10,7 +10,7 @@ export async function requestJson<T>(path: string, init?: RequestInit): Promise<
   const epoch=sessionEpoch;
   if (!path.startsWith('/') || path.startsWith('//')) throw new Error('Ruta API inválida.');
   const headers = new Headers(init?.headers);
-  headers.set('Content-Type', 'application/json');
+  if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   headers.set('X-Requested-With', 'MundoPotterhead');
   const base = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
   if (base !== '/api') {

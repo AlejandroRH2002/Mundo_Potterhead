@@ -5,6 +5,6 @@ const signedUploadSchema = z.object({ url: z.string().url(), method: z.literal('
 export const uploadPolicySchema=z.union([signedUploadSchema,z.object({publicUrl:z.string().url()}).strict()]);
 export const completeUploadSchema = z.object({ ticket: z.string().min(1).max(2048) }).strict();
 export const completedUploadSchema = z.object({ publicUrl: z.string().url() }).strict();
-export const mediaConfigSchema = z.object({ enabled: z.boolean(), maxBytes: z.number().int().positive() });
+export const mediaConfigSchema = z.object({ enabled: z.boolean(), local: z.boolean().optional(), maxBytes: z.number().int().positive() });
 export type UploadInput = z.infer<typeof uploadInputSchema>;
 export type UploadPolicy = z.infer<typeof uploadPolicySchema>;

@@ -20,6 +20,11 @@ async function start() {
   const config = readConfig(process.env);
   let mode;try{mode=inventoryMode(process.env);}catch{throw new ConfigurationError('INVENTORY_MODE debe ser capture o enforce.');}
   const media = createMediaStorage(process.env);
+  const loopback = ['127.0.0.1','localhost','[::1]'];
+  const localMediaDir = process.env.NODE_ENV !== 'production' && !media &&
+    process.env.MEDIA_STORAGE === 'inline' && loopback.includes(config.host) &&
+    loopback.includes(new URL(config.origin).hostname) &&
+    loopback.includes(new URL(config.databaseUrl).hostname) ? '.tools/local-media' : undefined;
   for (const reason of configurationWarnings(config)) audit({ event: 'warning', code: 'STARTUP_CONFIGURATION_WARNING', reason });
   const db = new PrismaClient({ datasources: { db: { url: config.databaseUrl } } });
   await db.$connect();
@@ -36,7 +41,7 @@ async function start() {
   const health = createReadiness(async () => {try {await probeDb.$queryRaw`SELECT 1`;await probeDb.productSku.findFirst({select:{id:true,quantity:true,version:true}});}catch(error:unknown){databaseDiagnostic(error,'readiness.query');throw error;} }, {timeoutMs:process.env.NODE_ENV==='production'?4500:1500});
   const server = createApi({ auth, users: createDatabaseUsers(db), products, adminProducts, inventory:createInventory(db,products,mode,lowStockThreshold), ...config,
     promotions,catalogManagement:createCatalogManagement(db,config.sessionSecret),limiter: databaseLoginLimiter(db, config.sessionSecret),
-    ready: () => health.ready(), media,
+    ready: () => health.ready(), media, localMediaDir,
   });
   server.requestTimeout = 15_000;
   server.headersTimeout = 10_000;
