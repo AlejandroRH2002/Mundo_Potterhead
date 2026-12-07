@@ -1,6 +1,6 @@
 import {DesignPicker} from '../components/DesignPicker';
 import {resolveProductDetail} from '../services/productDetailSelection';
-import { sizeLabel } from '../../../../shared/sizes';
+import { sizeLabel, type SizeOrder } from '../../../../shared/sizes';
 import { lazy, Suspense, useState, useEffect } from 'react';
 import { Button } from '@/shared/components/Button';
 import { Breadcrumbs } from '@/shared/components/Breadcrumbs';
@@ -18,10 +18,11 @@ export function ProductDetail() {
   const navigate=useNavigate();const [params]=useSearchParams();
   const preferredDesign=params.get('design')??detail.product?.resolvedFrom?.modelId;
   const cart = useAddToCart();
+  const [sizeOrder,setSizeOrder]=useState<SizeOrder>('asc');
   const [skuSelection,setSkuSelection]=useState<{modelId:string;id:string}>();
   const [modelSelection,setModelSelection]=useState<{productId:string;id:string;initialDesign?:string}>();
   const [selection, setSelection] = useState<{ id: string; image: string } | null>(null);
-  const resolved=detail.product?resolveProductDetail(detail.product,{model:modelSelection?.initialDesign===preferredDesign?modelSelection:preferredDesign?{productId:detail.product.id,id:preferredDesign}:undefined,sku:skuSelection,image:selection}):undefined;
+  const resolved=detail.product?resolveProductDetail(detail.product,{model:modelSelection?.initialDesign===preferredDesign?modelSelection:preferredDesign?{productId:detail.product.id,id:preferredDesign}:undefined,sku:skuSelection,image:selection},sizeOrder):undefined;
   useEffect(()=>{const product=detail.product;if(!product?.resolvedFrom)return;const next=new URLSearchParams(params);if(product.resolvedFrom.modelId)next.set('design',product.resolvedFrom.modelId);else next.delete('design');navigate(safeInternalPath('/product/'+encodeURIComponent(product.id)+(next.size?'?'+next.toString():'')),{replace:true});},[detail.product,params,navigate]);
   usePageMetadata({ title: resolved?.title ?? detail.product?.name ?? 'Producto', description: detail.product?.description, image: resolved?.selectedImage ?? detail.product?.image, noindex: !detail.product || !!detail.error });
   if (detail.loading) return <section className="shop-page" role="status">Cargando producto…</section>;
@@ -38,7 +39,7 @@ export function ProductDetail() {
         <p className="product-detail-price text-3xl font-bold my-5">{money(product.price)}</p>
         {product.isOnSale && product.originalPrice && <p className="line-through mb-4">{money(product.originalPrice)}</p>}
         {product.models&&<DesignPicker product={product} models={models} selectedId={selectedModel?.id} onSelect={id=>{setModelSelection({productId:product.id,id,initialDesign:preferredDesign});setSkuSelection(undefined);setSelection(null);}}/>}
-        {selectedModel && <label>Talla y color<select className="shop-input" value={selectedSku?.id??''} onChange={event=>{setSkuSelection({modelId:selectedModel.id,id:event.target.value});setSelection(null);}}><option value="" disabled>Selecciona talla y color</option>{skus.map(sku=><option key={sku.id} value={sku.id} disabled={product.inventoryMode==='enforce'&&(sku.quantity===null||sku.quantity===0)}>{sizeLabel(sku.size)}{'color' in sku&&sku.color?' · '+sku.color:''}{product.inventoryMode==='enforce'?` · ${sku.quantity??0} piezas`:''}</option>)}</select></label>}
+        {selectedModel && <>{new Set(skus.map(sku=>sku.size)).size>1&&<label>Orden de tallas<select className="shop-input" value={sizeOrder} onChange={event=>setSizeOrder(event.target.value==='desc'?'desc':'asc')}><option value="asc">De menor a mayor</option><option value="desc">De mayor a menor</option></select></label>}<label>Talla y color<select className="shop-input" value={selectedSku?.id??''} onChange={event=>{setSkuSelection({modelId:selectedModel.id,id:event.target.value});setSelection(null);}}><option value="" disabled>Selecciona talla y color</option>{skus.map(sku=><option key={sku.id} value={sku.id} disabled={product.inventoryMode==='enforce'&&(sku.quantity===null||sku.quantity===0)}>{sizeLabel(sku.size)}{'color' in sku&&sku.color?' · '+sku.color:''}{product.inventoryMode==='enforce'&&sku.quantity===0?' · Agotada':product.inventoryMode==='enforce'&&sku.quantity==null?' · Existencias por confirmar':product.inventoryMode==='enforce'?` · ${sku.quantity} piezas`:''}</option>)}</select></label></>}
         {product.inventoryMode==='enforce'&&selectedSku?.quantity!=null&&selectedSku.quantity>0&&selectedSku.quantity<=(product.lowStockThreshold??10)&&<p role="status">Últimas {selectedSku.quantity} piezas</p>}
         <p className="my-4">Se incluirá la imagen elegida en tu cotización. Disponibilidad por confirmar. Te ayudaremos a coordinar tu selección por WhatsApp.</p>
         <div className="product-detail-actions"><Button disabled={requiresModel} onClick={() => cart.add(product.id, referenceImage, selectedSku?.id)}>Añadir a mi cotización</Button>

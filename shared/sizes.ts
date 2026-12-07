@@ -12,3 +12,15 @@ export function validSize(category: string, size: string): boolean { return cate
 export const skuInputSchema = z.object({ size: z.string().default('one') }).strict();
 export const sizedSkuSchema = z.object({ category: z.enum(categories), size: z.string().default('one') }).strict().refine(value => validSize(value.category, value.size), 'La talla no pertenece a la categoría.');
 export const sizeLabel = (size: string) => size === 'one' ? 'Única' : clothing.find(entry => entry.slug === size)?.label ?? `${size} cm`;
+
+export type SizeOrder = 'asc' | 'desc';
+
+export function compareSizes(a: string, b: string, category: SizeCategory, order: SizeOrder = 'asc'): number {
+  const sizes = sizeTaxonomy[category];
+  const rank = (size: string) => {
+    const index = sizes.findIndex(entry => entry.slug === size);
+    return index < 0 ? sizes.length : index;
+  };
+  const difference = rank(a) - rank(b) || a.localeCompare(b, 'es', { numeric: true });
+  return order === 'asc' ? difference : -difference;
+}

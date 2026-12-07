@@ -31,3 +31,19 @@ test('gallery is controlled and uses optimized thumbnails without altering the s
 test('historical resolution metadata is bounded and cannot provide an arbitrary redirect URL',async()=>{
  const {isProduct}=await vite.ssrLoadModule('/src/features/catalog/services/productValidation.ts');const product=detailFixture();assert.equal(isProduct({...product,resolvedFrom:{id:'old-product',modelId:'model-b'}}),true);for(const resolvedFrom of [{id:null},{id:'x'.repeat(101)},{id:'old-product',url:'https://external.invalid/'}])assert.equal(isProduct({...product,resolvedFrom}),false);
 });
+
+test('jacket sizes sort in both directions without changing the selected SKU or stock rules', () => {
+ const product=detailFixture();
+ product.inventoryMode='enforce';
+ const model=product.models[0],template=model.skus[0];
+ model.skus=['l','m','s','xl'].map(size=>({...template,id:size,size,quantity:size==='m'?0:3}));
+ const selection={model:{productId:product.id,id:model.id},sku:{modelId:model.id,id:'xl'}};
+ const ascending=resolveProductDetail(product,selection);
+ const descending=resolveProductDetail(product,selection,'desc');
+ assert.deepEqual(ascending.skus.map(sku=>sku.size),['s','m','l','xl']);
+ assert.deepEqual(descending.skus.map(sku=>sku.size),['xl','l','m','s']);
+ assert.deepEqual(model.skus.map(sku=>sku.size),['l','m','s','xl']);
+ assert.equal(descending.selectedSku.id,'xl');
+ assert.equal(descending.requiresModel,false);
+ assert.equal(resolveProductDetail(product,{...selection,sku:{modelId:model.id,id:'m'}}).requiresModel,true);
+});
