@@ -34,12 +34,12 @@ test('cart quantities, price changes, deleted items and WhatsApp totals remain c
   assert.throws(() => cartService.setQuantity(first.id, 100));
   let cart = resolveCart(cartService.getSnapshot(), repository.list());
   assert.equal(cart.total, 0.5);
-  const url = new URL(whatsappOrder(cart.lines, '12025550123'));
+  const url = new URL(whatsappOrder(cart.lines, '12025550123','https://shop.test.invalid'));
   assert.equal(url.origin, 'https://wa.me');
-  assert.match(url.searchParams.get('text'), /Varita & magia/);
-  assert.match(url.searchParams.get('text'), /Cantidad: 3/);
-  assert.match(url.searchParams.get('text'), /Total de productos: \$0\.50 MXN/);
-  assert.throws(() => whatsappOrder([], '12025550123'));
+  assert.match(url.searchParams.get('text'), /Varita & magia × 3/);
+  assert.match(url.searchParams.get('text'), /Libro #2 × 1/);
+  assert.match(url.searchParams.get('text'), /Total estimado: \$0\.50 MXN/);
+  assert.throws(() => whatsappOrder([], '12025550123','https://shop.test.invalid'));
   assert.throws(() => whatsappOrder(cart.lines, 'TU_NUMERO'));
   repository.update(first.id, { ...draft, price: 1.25 });
   cart = resolveCart(cartService.getSnapshot(), repository.list());
@@ -62,12 +62,12 @@ test('corrupt storage recovers; failed writes do not report a false success', ()
   finally { localStorage.setItem = write; }
 });
 
-test('model cart groups one SKU across photos and WhatsApp includes model and product link',()=>{
+test('model cart groups one SKU across photos and WhatsApp omits the SKU',()=>{
  cartService.clear();const product={...draft,id:'model-fixture',models:[{id:'model-a',sku:'MP-a',name:'Modelo A',active:true,quantity:2,version:1,image:null}],inventoryMode:'enforce'};
  cartService.add(product.id,product.image,'model-a');cartService.add(product.id,'/images/other.webp','model-a');
  assert.equal(cartService.getSnapshot().length,1);assert.equal(cartService.getSnapshot()[0].quantity,2);
  const resolved=resolveCart(cartService.getSnapshot(),[product]);assert.equal(resolved.lines.length,1);
- const message=new URL(whatsappOrder(resolved.lines,'521234567890','https://shop.test.invalid')).searchParams.get('text');assert.match(message,/Modelo A/);assert.match(message,/MP-a/);assert.match(message,/https:\/\/shop.test.invalid\/product\/model-fixture/);assert.match(message,/no reserva/);
+ const message=new URL(whatsappOrder(resolved.lines,'521234567890','https://shop.test.invalid')).searchParams.get('text');assert.doesNotMatch(message,/Modelo A|MP-a/);assert.match(message,/Foto: https:\/\/shop.test.invalid\//);
  cartService.setQuantity(product.id,3,product.image,'model-a');assert.equal(resolveCart(cartService.getSnapshot(),[product]).missing.length,1);
  cartService.remove(product.id,product.image,'model-a');assert.equal(cartService.getSnapshot().length,0);
 });
@@ -94,10 +94,32 @@ test('shipping quote boundaries use product subtotal after discounts and arbitra
  const discounted=[{quantity:2,product:{price:500,originalPrice:1000,isOnSale:true}},{quantity:1,product:{price:500,originalPrice:800,isOnSale:true}}];assert.equal(quoteSubtotal(discounted),1500);assert.equal(evaluateShipping(quoteSubtotal(discounted),rule).eligible,true);assert.equal(evaluateShipping(1500,{...rule,minimum:2000}).remaining,500);
  for(const quantity of [0,-1,1.5,100,NaN])assert.throws(()=>quoteSubtotal([{quantity,product:{price:1000}}]));
 });
-test('WhatsApp keeps designs, sizes, pictures and exact totals and only requests eligible shipping',()=>{
- const product={...draft,id:'p',price:500,originalPrice:1000,isOnSale:true};const lines=[{productId:'p',product,quantity:2,subtotal:1000,modelName:'Gryffindor',size:'m',sku:'DESIGN-M',selectedImage:'/images/a.webp'},{productId:'p',product,quantity:1,subtotal:500,modelName:'Ravenclaw',size:'l',sku:'DESIGN-L',selectedImage:'/images/b.webp'}];const rule={enabled:true,minimum:1500,scope:'Zona acordada',conditions:'Confirmar domicilio'};
- const message=decodeURIComponent(new URL(whatsappOrder(lines,'15555550123','https://store.test.invalid',evaluateShipping(1500,rule))).searchParams.get('text'));assert.match(message,/Gryffindor/);assert.match(message,/Ravenclaw/);assert.match(message,/DESIGN-M/);assert.match(message,/images\/b.webp/);assert.match(message,/1,500/);assert.match(message,/solicitar envío gratis/);assert.match(message,/sujeta a confirmación/);assert.doesNotMatch(message,/República Mexicana|Envío: \$0/);
- const below=new URL(whatsappOrder(lines.slice(0,1),'15555550123',undefined,evaluateShipping(1000,rule))).searchParams.get('text');assert.doesNotMatch(below,/solicitar envío gratis/);
+test('WhatsApp groups quantities and photos and uses validated shipping eligibility',()=>{
+ const product={...draft,id:'p',price:500};
+ const lines=[
+  {productId:'p',product,quantity:2,modelName:'Gryffindor',size:'m',sku:'DESIGN-M',selectedImage:'/images/a.webp'},
+  {productId:'p',product,quantity:1,modelName:'Ravenclaw',size:'l',sku:'DESIGN-L',selectedImage:'/images/b.webp'},
+ ];
+ const message=new URL(whatsappOrder(lines,'15555550123','https://store.test.invalid')).searchParams.get('text');
+ assert.match(message,/Varita & magia × 3 · \$500\.00 MXN c\/u/);
+ assert.match(message,/Foto \(× 2\): https:\/\/store.test.invalid\/images\/a.webp/);
+ assert.match(message,/Foto \(× 1\): https:\/\/store.test.invalid\/images\/b.webp/);
+ assert.match(message,/Total estimado: \$1,500.00 MXN/);
+ assert.doesNotMatch(message,/DESIGN-|Gryffindor|Ravenclaw|envío gratis/);
+ const rule={enabled:true,minimum:1500,scope:'Toda la República Mexicana',conditions:'Confirmar destino'};
+ const withShipping=new URL(whatsappOrder(lines,'15555550123','https://store.test.invalid',evaluateShipping(1500,rule))).searchParams.get('text');
+ assert.match(withShipping,/envío gratis · Toda la República Mexicana/);
+ const below=new URL(whatsappOrder(lines.slice(0,1),'15555550123','https://store.test.invalid',evaluateShipping(1000,rule))).searchParams.get('text');
+ assert.doesNotMatch(below,/envío gratis/);
+});
+test('WhatsApp uses the active product offer and shows the unit price alongside the total',()=>{
+ const product={...draft,id:'jacket',name:'Chamarra de Quidditch',price:850,originalPrice:1000,isOnSale:true};
+ const scarf={...draft,id:'scarf',name:'Bufanda de Hogwarts',price:650,originalPrice:800,isOnSale:false};
+ const lines=[{productId:product.id,product,quantity:1},{productId:scarf.id,product:scarf,quantity:1}];
+ const message=new URL(whatsappOrder(lines,'15555550123','https://store.test.invalid')).searchParams.get('text');
+ assert.match(message,/Chamarra de Quidditch × 1 · \$850\.00 MXN c\/u \(15% de descuento\)/);
+ assert.match(message,/Bufanda de Hogwarts × 1 · \$650\.00 MXN c\/u\n/);
+ assert.match(message,/Total estimado: \$1,500\.00 MXN/);
 });
 test('deleted and invalid cart entries never contribute to promotion subtotal',()=>{const product={...draft,id:'known',price:500};const resolved=resolveCart([{productId:'known',quantity:2},{productId:'deleted',quantity:99},{productId:'known',quantity:0}],[product]);assert.equal(resolved.total,1000);assert.equal(resolved.missing.length,2);});
 test('disabled promotion copy is not exposed publicly and old editors only redirect',async()=>{

@@ -10,7 +10,7 @@ export function Privacy() {
     <h2 className="text-xl font-bold">Tu carrito</h2>
     <p>Tu navegador recuerda los productos, las opciones y las cantidades que elegiste. Puedes vaciar el carrito cuando quieras.</p>
     <h2 className="text-xl font-bold">Contacto y cotizaciones</h2>
-    <p>Si usas el formulario, preparamos un mensaje con tu nombre, tu consulta y tu correo si lo agregas. Si pides una cotización, preparamos un mensaje con los productos, las cantidades y el total estimado. Al abrir WhatsApp puedes revisar el mensaje y decidir si lo envías. El sitio no guarda el mensaje como pedido.</p>
+    <p>Si usas el formulario, preparamos un mensaje con tu nombre, tu consulta y tu correo si lo agregas. Si pides una cotización, preparamos un mensaje con los artículos, las cantidades, los enlaces a las fotos y el total estimado. Al abrir WhatsApp puedes revisar el mensaje y decidir si lo envías. El sitio no guarda el mensaje como pedido.</p>
     <p>WhatsApp aplica su propio aviso de privacidad. Si se carga el mapa en Contacto, Google puede recibir información básica de tu visita.</p>
     <h2 className="text-xl font-bold">Tus derechos</h2>
     <p>Puedes pedir que te mostremos, corrijamos o eliminemos tus datos. También puedes pedir que dejemos de usarlos o retirar tu permiso cuando corresponda. Escríbenos con tu solicitud y dinos cómo podemos responderte. Evita enviar documentos de identidad en el primer mensaje.</p>

@@ -1,6 +1,5 @@
+import type { ShippingEligibility } from '../../../../shared/promotions.ts';
 import {quoteSubtotal} from '../../../../shared/money.ts';
-import {shippingMessage,type ShippingEligibility} from '../../../../shared/promotions.ts';
-import { sizeLabel } from '../../../../shared/sizes';
 import { productImages } from '@/shared/lib/productMedia';
 import { validImage } from '../../../../shared/productSchema';
 import { createLocalStore } from '@/shared/lib/localStore';
@@ -54,20 +53,43 @@ export function resolveCart(entries: CartEntry[], products: Product[]) {
   }
   return { lines, missing, total:quoteSubtotal(lines) };
 }
-export function whatsappOrder(lines: CartLine[], phone: string, origin?: string, shipping?:ShippingEligibility) {
+export function whatsappOrder(lines: CartLine[], phone: string, origin: string, shipping?: ShippingEligibility) {
   if (!/^[1-9]\d{7,14}$/.test(phone)) throw new Error('Configura el número de WhatsApp con código de país, sin espacios ni signos.');
   if (!lines.length) throw new Error('Agrega productos antes de enviar el pedido.');
-  const total = quoteSubtotal(lines);
+
+  const items = new Map<string, { product: Product; quantity: number; photos: Map<string, number> }>();
+  for (const line of lines) {
+    const item = items.get(line.productId) ?? { product: line.product, quantity: 0, photos: new Map<string, number>() };
+    const model = line.product.models?.find(model => model.id === line.modelId);
+    const image = line.selectedImage || model?.image || model?.images?.[0] || productImages(line.product)[0];
+    const photo = new URL(image, origin);
+    if (photo.protocol === 'https:' || photo.protocol === 'http:') item.photos.set(photo.href, (item.photos.get(photo.href) ?? 0) + line.quantity);
+    item.quantity += line.quantity;
+    items.set(line.productId, item);
+  }
+
+  const products = Array.from(items.values(), ({ product, quantity, photos }) => {
+    const unitPrice = money(product.price) + ' MXN c/u';
+    const regularPrice = product.originalPrice;
+    const hasOffer = product.isOnSale && regularPrice !== undefined && regularPrice > product.price;
+    const discount = hasOffer
+      ? ((toCents(regularPrice) - toCents(product.price)) / toCents(regularPrice)).toLocaleString('es-MX', { style: 'percent', maximumFractionDigits: 2 })
+      : '';
+    return [
+      '• ' + product.name + ' × ' + quantity + ' · ' + unitPrice + (discount ? ' (' + discount + ' de descuento)' : ''),
+      ...Array.from(photos, ([photo, units]) => (photos.size > 1 ? 'Foto (× ' + units + '): ' : 'Foto: ') + photo),
+    ].join('\n');
+  });
+  const freeShipping = shipping?.enabled && shipping.eligible
+    ? 'Promoción: envío gratis · ' + shipping.scope + ' desde ' + money(shipping.minimum) + ' MXN'
+    : '';
+
   const message = [
-    'Hola, Mundo Potterhead. Quisiera solicitar el siguiente pedido:',
-    '',
-    ...lines.map((line, index) => `${index + 1}. ${line.product.name} (ID: ${line.productId})${line.modelName ? ' · Modelo: ' + line.modelName + ' · Talla: '+sizeLabel(line.size??'one')+(line.color?' / Color: '+line.color:'')+' · SKU: ' + line.sku : ''}${origin ? '\n   Producto: ' + new URL('/product/' + encodeURIComponent(line.productId), origin).href : ''}${line.selectedImage ? '\n   Imagen elegida: ' + (origin ? new URL(line.selectedImage, origin).href : line.selectedImage) : ''}\n   Cantidad: ${line.quantity} · Precio unitario: ${money(line.product.price)}\n   Subtotal: ${money(toCents(line.product.price) * line.quantity / 100)}`),
-    '',
-    `Total de productos: ${money(total)} MXN`,
-    ...(shipping&&shippingMessage(shipping)?['',shippingMessage(shipping),'']:[]),
-    'Envío no incluido. Por favor confirmen disponibilidad, costo de entrega y forma de pago.',
-    'Esta cotización no reserva existencias; disponibilidad sujeta a confirmación.',
-    'Gracias.',
-  ].join('\n');
-  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    'Hola, equipo de Mundo Potterhead. Me gustaría cotizar estos artículos:',
+    products.join('\n\n'),
+    'Total estimado: ' + money(quoteSubtotal(lines)) + ' MXN',
+    freeShipping,
+    '¿Me ayudan a confirmar disponibilidad y coordinar la entrega?',
+  ].filter(Boolean).join('\n\n');
+  return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
 }

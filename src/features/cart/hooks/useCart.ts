@@ -44,7 +44,7 @@ export function useCart() {
       const phone = import.meta.env.VITE_WHATSAPP_NUMBER ?? '';
       const validated = await requestJson<{lines:CartLine[];shipping?:unknown}>('/quote', {method:'POST',body:JSON.stringify({lines:cartService.getSnapshot()})});
       if(validated.lines.some(line=>latest.lines.find(old=>old.productId===line.productId)?.product.price!==line.product.price))throw new Error('Los precios cambiaron. Revisa el carrito antes de cotizar.');
-      window.location.assign(whatsappOrder(validated.lines, phone, window.location.origin,validated.shipping===undefined?undefined:shippingEligibilitySchema.parse(validated.shipping)));
+      window.location.assign(whatsappOrder(validated.lines, phone, window.location.origin, validated.shipping === undefined ? undefined : shippingEligibilitySchema.parse(validated.shipping)));
     } catch (cause: unknown) { setError(errorMessage(cause)); }
     finally { setSending(false); }
   };
