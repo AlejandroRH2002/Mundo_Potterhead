@@ -67,7 +67,7 @@ test('model cart groups one SKU across photos and WhatsApp omits the SKU',()=>{
  cartService.add(product.id,product.image,'model-a');cartService.add(product.id,'/images/other.webp','model-a');
  assert.equal(cartService.getSnapshot().length,1);assert.equal(cartService.getSnapshot()[0].quantity,2);
  const resolved=resolveCart(cartService.getSnapshot(),[product]);assert.equal(resolved.lines.length,1);
- const message=new URL(whatsappOrder(resolved.lines,'521234567890','https://shop.test.invalid')).searchParams.get('text');assert.doesNotMatch(message,/Modelo A|MP-a/);assert.match(message,/Foto: https:\/\/shop.test.invalid\//);
+ const message=new URL(whatsappOrder(resolved.lines,'521234567890','https://shop.test.invalid')).searchParams.get('text');assert.match(message,/Modelo: Modelo A · Talla: Única/);assert.doesNotMatch(message,/MP-a/);assert.match(message,/Foto: https:\/\/shop.test.invalid\//);
  cartService.setQuantity(product.id,3,product.image,'model-a');assert.equal(resolveCart(cartService.getSnapshot(),[product]).missing.length,1);
  cartService.remove(product.id,product.image,'model-a');assert.equal(cartService.getSnapshot().length,0);
 });
@@ -101,11 +101,11 @@ test('WhatsApp groups quantities and photos and uses validated shipping eligibil
   {productId:'p',product,quantity:1,modelName:'Ravenclaw',size:'l',sku:'DESIGN-L',selectedImage:'/images/b.webp'},
  ];
  const message=new URL(whatsappOrder(lines,'15555550123','https://store.test.invalid')).searchParams.get('text');
- assert.match(message,/Varita & magia × 3 · \$500\.00 MXN c\/u/);
- assert.match(message,/Foto \(× 2\): https:\/\/store.test.invalid\/images\/a.webp/);
- assert.match(message,/Foto \(× 1\): https:\/\/store.test.invalid\/images\/b.webp/);
+ assert.match(message,/Varita & magia × 2 · \$500\.00 MXN c\/u/);
+ assert.match(message,/Modelo: Gryffindor · Talla: M\nFoto: https:\/\/store.test.invalid\/images\/a.webp/);
+ assert.match(message,/Modelo: Ravenclaw · Talla: L\nFoto: https:\/\/store.test.invalid\/images\/b.webp/);
  assert.match(message,/Total estimado: \$1,500.00 MXN/);
- assert.doesNotMatch(message,/DESIGN-|Gryffindor|Ravenclaw|envío gratis/);
+ assert.doesNotMatch(message,/DESIGN-|envío gratis/);
  const rule={enabled:true,minimum:1500,scope:'Toda la República Mexicana',conditions:'Confirmar destino'};
  const withShipping=new URL(whatsappOrder(lines,'15555550123','https://store.test.invalid',evaluateShipping(1500,rule))).searchParams.get('text');
  assert.match(withShipping,/envío gratis · Toda la República Mexicana/);
